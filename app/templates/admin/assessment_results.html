@@ -1,0 +1,52 @@
+{% load versioned_static %}
+{% if assessment %}
+    <section class="ai-assessment" aria-labelledby="ai-assessment-heading">
+        <h2 id="ai-assessment-heading">AI Assessment</h2>
+        <p><strong>Status:</strong> <span id="assessment-status">{{ assessment.get_Status_display }}</span></p>
+        <p><strong>Elapsed time:</strong> <span id="assessment-elapsed">{{ assessment.elapsed_seconds|floatformat:1 }}</span> seconds</p>
+        <p><strong>Started:</strong> {{ assessment.StartedAt|date:"m/d/Y g:i A T" }}</p>
+        {% if assessment.CompletedAt %}<p><strong>Finished:</strong> {{ assessment.CompletedAt|date:"m/d/Y g:i A T" }}</p>{% endif %}
+        <p id="assessment-error" role="status">{{ assessment.Error }}</p>
+        {% if assessment.CorrectionAttempts %}
+            <p>Automatic correction attempts: {{ assessment.CorrectionAttempts }} of {{ assessment.MAX_CORRECTION_ATTEMPTS }}.</p>
+            {% if assessment.CorrectionPending %}<p>The AI will correct the report before it can proceed to final review.</p>{% endif %}
+        {% endif %}
+        {% if assessment_stale %}<p role="alert">The submission has changed since this assessment started. Start a new assessment before making a decision.</p>{% endif %}
+        {% if can_final_review %}
+            <p>The AI findings are advisory. Review the evidence before making your final decision.</p>
+            {% for section in assessment_sections %}
+                {% if collapsible_assessment and section.key != "application" %}
+                <details class="assessment-section assessment-box" data-review-section="{{ section.key }}" data-reviewed="{{ section.reviewed|yesno:'true,false' }}">
+                    <summary>
+                        <span class="assessment-section-title">{{ section.title }}</span>
+                        <span class="assessment-review-status" data-review-status data-reviewed="{{ section.reviewed|yesno:'true,false' }}">{% if section.reviewed %}REVIEWED{% else %}UNREVIEWED{% endif %}</span>
+                    </summary>
+                    {% include "admin/assessment_value.html" with value=section.value section_key=section.key only %}
+                </details>
+                {% else %}
+                <section class="assessment-section">
+                    <h3>{{ section.title }}</h3>
+                    {% include "admin/assessment_value.html" with value=section.value section_key=section.key only %}
+                </section>
+                {% endif %}
+                {% if section.key == "mitigations" %}
+                <details class="assessment-section assessment-box assessment-links" aria-labelledby="assessment-links-heading">
+                    <summary id="assessment-links-heading"><span class="assessment-section-title">Assessment Links</span></summary>
+                    {% if assessment_links %}
+                    <ul>
+                        {% for link in assessment_links %}
+                        <li><a href="{{ link.url }}" target="_blank" rel="noopener noreferrer">{{ link.title }}</a></li>
+                        {% endfor %}
+                    </ul>
+                    {% else %}
+                    <p>No web links were recorded for this assessment.</p>
+                    {% endif %}
+                </details>
+                {% endif %}
+            {% endfor %}
+        {% endif %}
+    </section>
+    {% if can_final_review %}
+    <script src="{% versioned_static 'js/assessment_navigation.js' %}" defer></script>
+    {% endif %}
+{% endif %}

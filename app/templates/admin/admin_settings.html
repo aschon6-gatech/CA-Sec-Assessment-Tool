@@ -1,0 +1,82 @@
+<!doctype html>
+{% load versioned_static %}
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Admin Settings</title>
+    <link rel="stylesheet" href="{% versioned_static 'css/main.css' %}">
+    <link rel="stylesheet" href="{% versioned_static 'css/admin/admin_settings.css' %}">
+</head>
+<body>
+    <main class="applications settings-page">
+        <div class="settings-header">
+            <h1>Admin Settings</h1>
+            <a class="admin" href="{% url 'admin-landing' %}">Back to Submitted Applications</a>
+        </div>
+
+        {% for message in messages %}
+            <p class="settings-message" role="status">{{ message }}</p>
+        {% endfor %}
+
+        <div class="settings-layout">
+            <aside class="panel settings-panel">
+                <details class="settings-accordion">
+                    <summary class="panel-title">Policies</summary>
+                    <div class="settings-section">
+                        <form method="post" enctype="multipart/form-data">
+                            <label class="settings-label" for="policy_name">Policy Name</label>
+                            <input id="policy_name" name="policy_name" type="text" maxlength="200" value="{{ request.POST.policy_name|default_if_none:'' }}" placeholder="Example: Security Policy" required>
+
+                            <label class="settings-label" for="policy_file">PDF File</label>
+                            <input id="policy_file" name="policy_file" type="file" accept="application/pdf" required>
+
+                            <button type="submit" name="add_policy" class="admin settings-add-btn">Add Policy</button>
+                        </form>
+
+                        <div class="settings-list-wrap">
+                            <h3>Current Policies</h3>
+                            <form method="post" enctype="multipart/form-data">
+
+                                {% if eval_documents %}
+                                    <table class="policy-table">
+                                        <thead>
+                                            <tr>
+                                                <th class="check-col" aria-label="Delete selection"></th>
+                                                <th>Policy Name</th>
+                                                <th>Document</th>
+                                                <th>AI Agent Status</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {% for document in eval_documents %}
+                                                <tr>
+                                                    <td class="check-col"><input type="checkbox" name="selected_policy_ids" value="{{ document.id }}"></td>
+                                                    <td>{{ document.PolicyName }}</td>
+                                                    <td>
+                                                        {% if document.DocumentFile %}
+                                                            <a href="{{ document.DocumentFile.url }}" target="_blank" rel="noopener noreferrer">
+                                                                {{ document.DocumentFile.name }}
+                                                            </a>
+                                                        {% else %}
+                                                            —
+                                                        {% endif %}
+                                                    </td>
+                                                    <td>{{ document.get_VectorStoreStatus_display }}</td>
+                                                </tr>
+                                            {% endfor %}
+                                        </tbody>
+                                    </table>
+                                {% else %}
+                                    <p class="empty-state">No policies configured.</p>
+                                {% endif %}
+                                <button type="submit" name="delete_selected_documents" class="admin settings-delete-btn">Delete Selected</button>
+                            </form>
+                        </div>
+                    </div>
+                </details>
+            </aside>
+        </div>
+    </main>
+</body>
+</html>

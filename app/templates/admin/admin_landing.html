@@ -1,0 +1,41 @@
+<!doctype html>
+{% load versioned_static %}
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Application Security Assessor</title>
+    <link rel="stylesheet" href="{% versioned_static 'css/main.css' %}">
+    <link rel="stylesheet" href="{% versioned_static 'css/admin/admin_landing.css' %}">
+</head>
+<body>
+    <main class="applications">
+        <div class="admin-header">
+            <h1>Submitted Applications</h1>
+            <a class="admin-settings-link" href="{% url 'admin-settings' %}" aria-label="Admin settings">⚙️</a>
+        </div>
+        {% for message in messages %}<p class="admin-message" role="status">{{ message }}</p>{% endfor %}
+        <details class="panel" open>
+            <summary class="panel-title">Pending Review</summary>
+            {% include "admin/application_table.html" with applications=unreviewed_applications empty_message="No applications need review." %}
+        </details>
+        <details class="panel"{% if started_applications or started_sort_active %} open{% endif %}>
+            <summary class="panel-title">Review Started</summary>
+            {% include "admin/application_table.html" with applications=started_applications sort_columns=started_sort_columns direct_review=True empty_message="No reviews are in progress." %}
+        </details>
+        <details class="panel"{% if information_applications or information_sort_active %} open{% endif %}>
+            <summary class="panel-title">Needs Additional Information</summary>
+            {% include "admin/application_table.html" with applications=information_applications sort_columns=information_sort_columns information_requested=True empty_message="No applications are waiting for additional information." %}
+        </details>
+        <details class="panel"{% if ready_applications or ready_sort_active %} open{% endif %}>
+            <summary class="panel-title">Ready for Final Review</summary>
+            {% include "admin/application_table.html" with applications=ready_applications sort_columns=ready_sort_columns direct_review=True ready=True empty_message="No assessments are ready for final review." %}
+        </details>
+        <details class="panel reviewed"{% if reviewed_sort_active %} open{% endif %}>
+            <summary class="panel-title">Reviewed</summary>
+            {% include "admin/application_table.html" with applications=reviewed_applications sort_columns=reviewed_sort_columns reviewed=True empty_message="No applications reviewed yet." %}
+        </details>
+    </main>
+    {% if has_running_assessments %}<script>window.setTimeout(() => window.location.reload(), 10000);</script>{% endif %}
+</body>
+</html>

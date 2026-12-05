@@ -1,0 +1,152 @@
+<!doctype html>
+{% load versioned_static %}
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Application Security Assessor</title>
+    <link rel="stylesheet" href="{% versioned_static 'css/main.css' %}">
+    <link rel="stylesheet" href="{% versioned_static 'css/admin/admin_application_detail.css' %}">
+    {% if not user_portal %}<link rel="stylesheet" href="{% versioned_static 'css/admin/admin_review_app.css' %}">{% endif %}
+</head>
+<body>
+    <main class="applications">
+        {% if user_portal %}
+            <a class="back-link" href="{% url 'user-portal' %}">← Back to User Portal</a>
+        {% else %}
+            <a class="back-link" href="{% url 'admin-landing' %}">← Back to Applications</a>
+        {% endif %}
+        <h1>Submitted Application Details</h1>
+        {% for message in messages %}<p class="detail-message" role="status">{{ message }}</p>{% endfor %}
+        <div class="panel detail-panel">
+            <div class="detail-row">
+                <span class="detail-label">Requestor Name</span>
+                <span class="detail-value">{{ application.SubmitterName }}</span>
+            </div>
+            <div class="detail-row">
+                <span class="detail-label">Department</span>
+                <span class="detail-value">{{ application.SubmitterDepartment }}</span>
+            </div>
+            <div class="detail-row">
+                <span class="detail-label">Application Name</span>
+                <span class="detail-value">{{ application.ApplicationName }}</span>
+            </div>
+            <div class="detail-row">
+                <span class="detail-label">Website</span>
+                {% if application.Website %}
+                    <a href="{{ application.Website }}" target="_blank" rel="noopener noreferrer">{{ application.Website }}</a>
+                {% else %}
+                    —
+                {% endif %}
+            </div>
+            <div class="detail-row">
+                <span class="detail-label">Download Link</span>
+                {% if application.DownloadLink %}
+                    <a href="{{ application.DownloadLink }}" target="_blank" rel="noopener noreferrer">{{ application.DownloadLink }}</a>
+                {% else %}
+                    —
+                {% endif %}
+            </div>
+            <div class="detail-row">
+                <span class="detail-label">Purpose</span>
+                <span class="detail-value">{{ application.ApplicationPurpose }}</span>
+            </div>
+            <div class="detail-row">
+                <span class="detail-label">Business Justification</span>
+                <span class="detail-value">{{ application.BusinessJustification|default:"—" }}</span>
+            </div>
+            <div class="detail-row">
+                <span class="detail-label">Notes</span>
+                <span class="detail-value">{{ application.Notes|default:"—" }}</span>
+            </div>
+            <div class="detail-row">
+                <span class="detail-label">Submitted Date and Time</span>
+                <span class="detail-value">{{ application.SubmittedDateTime|date:"m/d/Y g:i A T" }}</span>
+            </div>
+            <div class="detail-row">
+                <span class="detail-label">Reviewed</span>
+                <span class="detail-value">{{ application.isReviewed|yesno:"Yes,No" }}</span>
+            </div>
+        </div>
+
+        {% if not user_portal %}{% include "admin/assessment_results.html" %}{% endif %}
+        {% if application.AdditionalInformationReason %}
+            <section class="panel information-panel" aria-labelledby="information-heading">
+                <h2 id="information-heading">{% if application.NeedsAdditionalInformation %}Additional Information Needed{% else %}Previous Information Request{% endif %}</h2>
+                <p>{{ application.AdditionalInformationReason }}</p>
+                {% if user_portal and application.NeedsAdditionalInformation %}
+                    <a class="btn" href="{% url 'user-application-edit' application.id %}">Update and Resubmit</a>
+                {% endif %}
+            </section>
+        {% endif %}
+
+        {% if application.isReviewed %}
+        <h1>Review Details</h1>
+        <div class="panel detail-panel reviewed">
+            <div class="detail-row">
+                <span class="detail-label">Reviewer Name</span>
+                <span class="detail-value">{{ application.ReviewerName|default:"—" }}</span>
+            </div>
+            <div class="detail-row">
+                <span class="detail-label">Decision Date and Time</span>
+                {% if application.DecisionDateTime %}
+                    <span class="detail-value">{{ application.DecisionDateTime|date:"m/d/Y g:i A T" }}</span>
+                {% else %}
+                    —
+                {% endif %}
+            </div>
+            <div class="detail-row">
+                <span class="detail-label">Decision</span>
+                <span class="detail-value">{{ application.Decision|default:"—" }}</span>
+            </div>
+            <div class="detail-row">
+                <span class="detail-label">Rationale</span>
+                <span class="detail-value">{{ application.Rationale|default:"—" }}</span>
+            </div>
+            <div class="detail-row">
+                <span class="detail-label">Supporting Information</span>
+                <span class="detail-value">{{ application.SupportingInformation|default:"—" }}</span>
+            </div>
+            <div class="detail-row">
+                <span class="detail-label">Findings</span>
+                <span class="detail-value">{{ application.Findings|default:"—" }}</span>
+            </div>
+            <div class="detail-row">
+                <span class="detail-label">Policy conflict</span>
+                <span class="detail-value">{{ application.PolicyConflict|yesno:"True,False,—" }}</span>
+            </div>
+            {% if application.PolicyConflict %}
+                <div class="detail-row">
+                    <span class="detail-label">Uploaded policy</span>
+                    <span class="detail-value">{{ application.RelatedPolicy.PolicyName|default:"—" }}</span>
+                </div>
+            {% endif %}
+        </div>
+        {% elif not user_portal %}
+            <button class="btn request-info-btn" type="button" onclick="document.getElementById('information-dialog').showModal()">Need Additional Information</button>
+            <dialog class="information-dialog" id="information-dialog" aria-labelledby="information-dialog-heading">
+                <h2 id="information-dialog-heading">Need Additional Information</h2>
+                <form method="post" action="{% url 'admin-request-information' application.id %}">
+                    {{ information_form.reason.label_tag }}
+                    {{ information_form.reason }}
+                    {{ information_form.reason.errors }}
+                    <div class="dialog-actions">
+                        <button type="button" class="dialog-cancel" onclick="document.getElementById('information-dialog').close()">Cancel</button>
+                        <button class="btn request-info-btn" type="submit">Send Request</button>
+                    </div>
+                </form>
+            </dialog>
+            {% if show_info_dialog %}<script>document.getElementById('information-dialog').showModal();</script>{% endif %}
+            {% if not application.NeedsAdditionalInformation %}
+                {% if assessment %}
+                    <a class="btn review-btn" href="{% url 'admin_review_app' application.id %}">{% if can_final_review %}Ready for Final Review{% else %}Continue Review{% endif %}</a>
+                {% else %}
+                    <form method="post" action="{% url 'admin-start-review' application.id %}">
+                        <button class="btn review-btn" type="submit">Start Review</button>
+                    </form>
+                {% endif %}
+            {% endif %}
+        {% endif %}
+    </main>
+</body>
+</html>

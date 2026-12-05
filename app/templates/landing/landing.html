@@ -1,0 +1,19 @@
+<!doctype html>
+{% load versioned_static %}
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Landing</title>
+    <link rel="stylesheet" href="{% versioned_static 'css/main.css' %}">
+    <link rel="stylesheet" href="{% versioned_static 'css/landing/landing.css' %}">
+</head>
+<body>
+    <div class="panel">
+        <div class="actions">
+            <a class="btn" href="{% url 'user-portal' %}">User Portal</a>
+            <a class="admin" href="{% url 'admin-login' %}">Admin Portal</a>
+        </div>
+    </div>
+</body>
+</html>

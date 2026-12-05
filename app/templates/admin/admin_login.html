@@ -1,0 +1,29 @@
+<!doctype html>
+{% load versioned_static %}
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Admin Login | Application Security Assessor</title>
+    <link rel="stylesheet" href="{% versioned_static 'css/main.css' %}">
+    <link rel="stylesheet" href="{% versioned_static 'css/admin/admin_login.css' %}">
+</head>
+<body>
+    <main class="panel login-panel">
+        <h1>Admin Login</h1>
+        {% if error %}
+            <p class="login-error" role="alert" id="login-error">{{ error }}</p>
+        {% endif %}
+        <form method="post" action="{% url 'admin-login' %}"{% if error %} aria-describedby="login-error"{% endif %}>
+            {% for field in form %}
+                <div class="login-field">
+                    {{ field.label_tag }}
+                    {{ field }}
+                </div>
+            {% endfor %}
+            <button class="btn" type="submit">Submit</button>
+        </form>
+        <a class="back-link" href="{% url 'landing' %}">Back to home</a>
+    </main>
+</body>
+</html>

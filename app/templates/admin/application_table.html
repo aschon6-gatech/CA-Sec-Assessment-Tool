@@ -1,0 +1,47 @@
+{% if applications %}
+    <table>
+        <thead>
+            <tr>
+                {% for column in sort_columns %}
+                    <th scope="col"{% if column.is_sorted %} aria-sort="{{ column.aria_sort }}"{% endif %}>
+                        <a class="sort-link" href="?{{ column.query }}" aria-label="Sort by {{ column.label }}, {{ column.next_direction_label }}">
+                            {{ column.label }} <span aria-hidden="true">{{ column.indicator }}</span>
+                        </a>
+                    </th>
+                {% endfor %}
+            </tr>
+        </thead>
+        <tbody>
+            {% for application in applications %}
+                <tr class="clickable" data-href="{% if direct_review %}{% url 'admin_review_app' application.id %}{% else %}{% url 'admin_application_detail' application.id %}{% endif %}" onclick="window.location.href=this.dataset.href">
+                    <td>{{ application.SubmitterName }}</td>
+                    <td>{{ application.SubmitterDepartment }}</td>
+                    <td>{{ application.ApplicationName }}</td>
+                    {% if ready %}
+                        <td><time datetime="{{ application.ActiveAssessment.CompletedAt|date:'c' }}">{{ application.ActiveAssessment.CompletedAt|date:"m/d/Y g:i A T" }}</time></td>
+                    {% elif reviewed %}
+                        <td>
+                            <time datetime="{{ application.DecisionDateTime|date:'c' }}">{{ application.DecisionDateTime|date:"m/d/Y g:i A T" }}</time>
+                        </td>
+                        <td>{{ application.Decision|default:"—" }}</td>
+                    {% else %}
+                        <td>
+                            <time datetime="{{ application.SubmittedDateTime|date:'c' }}">{{ application.SubmittedDateTime|date:"m/d/Y g:i A T" }}</time>
+                        </td>
+                        {% if information_requested %}
+                            <td>
+                                {% if application.AdditionalInformationRequestedDateTime %}
+                                    <time datetime="{{ application.AdditionalInformationRequestedDateTime|date:'c' }}">{{ application.AdditionalInformationRequestedDateTime|date:"m/d/Y g:i A T" }}</time>
+                                {% else %}
+                                    —
+                                {% endif %}
+                            </td>
+                        {% endif %}
+                    {% endif %}
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+{% else %}
+    <p>{{ empty_message }}</p>
+{% endif %}

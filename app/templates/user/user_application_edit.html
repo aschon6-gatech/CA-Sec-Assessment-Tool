@@ -1,0 +1,36 @@
+<!doctype html>
+{% load versioned_static %}
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Update Application | Application Security Assessor</title>
+    <link rel="stylesheet" href="{% versioned_static 'css/main.css' %}">
+    <link rel="stylesheet" href="{% versioned_static 'css/submission/submission_form.css' %}">
+</head>
+<body>
+    <main class="panel submission-panel">
+        <h1>Update Application</h1>
+        <p><strong>Requestor Name:</strong> {{ application.SubmitterName }}</p>
+        <p><strong>Department:</strong> {{ application.SubmitterDepartment }}</p>
+        <p><strong>Application Name:</strong> {{ application.ApplicationName }}</p>
+        <div class="information-reason">
+            <strong>Reason for request</strong>
+            <p>{{ application.AdditionalInformationReason }}</p>
+        </div>
+        {% for message in messages %}<p class="submission-message" role="status">{{ message }}</p>{% endfor %}
+        <form method="post">
+            {{ form.non_field_errors }}
+            {% for field in form %}
+                <div class="submission-field">
+                    {{ field.label_tag }}
+                    {{ field }}
+                    {{ field.errors }}
+                </div>
+            {% endfor %}
+            <button class="btn" type="submit">Resubmit Application</button>
+        </form>
+        <a class="back-link" href="{% url 'user-application-detail' application.id %}">← Back to Application</a>
+    </main>
+</body>
+</html>

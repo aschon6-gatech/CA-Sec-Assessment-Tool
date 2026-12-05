@@ -1,0 +1,123 @@
+<!doctype html>
+{% load versioned_static %}
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Application Review</title>
+    <link rel="stylesheet" href="{% versioned_static 'css/main.css' %}">
+    <link rel="stylesheet" href="{% versioned_static 'css/admin/admin_review_app.css' %}">
+</head>
+<body>
+    <main class="panel review-panel">
+        <a class="back-link" href="{% url 'admin_application_detail' application.id %}">← Back to Application</a>
+        <h1>Review Details</h1>
+        <p class="application-name">{{ application.ApplicationName }} — {{ application.SubmitterName }}</p>
+        {% for message in messages %}<p class="review-message" role="status">{{ message }}</p>{% endfor %}
+        {% include "admin/assessment_results.html" with collapsible_assessment=True %}
+        {% if not assessment %}
+            <p>Start the AI assessment to prepare this submission for final review.</p>
+            <form method="post" action="{% url 'admin-start-review' application.id %}"><button class="btn" type="submit">Start Review</button></form>
+        {% elif assessment.can_retry or assessment_stale %}
+            {% if can_recover_assessment %}
+                <form method="post" action="{% url 'admin-start-review' application.id %}">
+                    <input type="hidden" name="recover" value="1">
+                    <button class="btn" type="submit">Resume AI Assessment</button>
+                </form>
+                <p>Ask the AI to correct this report using its existing research. Additional API usage is billed.</p>
+            {% endif %}
+            <form method="post" action="{% url 'admin-start-review' application.id %}">
+                <input type="hidden" name="retry" value="1">
+                <button class="btn" type="submit">Start New AI Assessment</button>
+            </form>
+        {% elif assessment.is_running %}
+            <p>The assessment continues in the background. You can leave this page.</p>
+        {% endif %}
+        {% if can_final_review %}
+        <section id="final-decision" aria-labelledby="final-decision-heading" aria-disabled="true">
+        <h2 id="final-decision-heading">Final Decision</h2>
+        <p class="review-hint" id="review-progress" role="status">Expand every assessment box above to review it and unlock Final Decision.</p>
+        <p class="decision-error" id="review-save-error" role="alert" hidden>Could not save section review progress. Close and reopen the unreviewed section to try again.</p>
+        <form method="post" id="review-form" data-reopen-decision="{{ show_decision_dialog|yesno:'true,false' }}" data-progress-url="{% url 'admin-review-section' application.id %}" data-assessment-id="{{ assessment.id }}">
+            <fieldset id="final-decision-fields" disabled aria-describedby="review-progress">
+                <legend class="visually-hidden">Final decision details</legend>
+            {{ form.non_field_errors }}
+            <fieldset class="review-field">
+                <legend>Policy conflict</legend>
+                <div class="radio-options">{{ form.PolicyConflict }}</div>
+                {{ form.PolicyConflict.errors }}
+            </fieldset>
+            <div class="review-field" id="policy-field">
+                {{ form.RelatedPolicy.label_tag }}
+                {{ form.RelatedPolicy }}
+                {{ form.RelatedPolicy.errors }}
+                <p class="review-hint">The dropdown lists policies uploaded in <a href="{% url 'admin-settings' %}">Admin Settings</a>.</p>
+            </div>
+            <div class="review-field">
+                {{ form.SupportingInformation.label_tag }}
+                {{ form.SupportingInformation }}
+                {{ form.SupportingInformation.errors }}
+            </div>
+            <div class="review-field">
+                {{ form.Findings.label_tag }}
+                {{ form.Findings }}
+                {{ form.Findings.errors }}
+                <p class="review-hint" id="findings-hint">Findings are required to make a decision. You can save a draft without them.</p>
+            </div>
+            <button class="btn" type="submit" name="action" value="save">Save Review Details</button>
+            <button class="btn decision-trigger" id="make-decision" type="button" disabled>Make Decision</button>
+            <dialog class="decision-dialog" id="decision-dialog" aria-labelledby="decision-title">
+                <h2 id="decision-title">Make Decision</h2>
+                <p class="review-hint">Choose a decision to complete this review.</p>
+                {% if form.PolicyConflict.errors or form.RelatedPolicy.errors %}
+                <p class="decision-error">Fix the review details behind this popup before submitting.</p>
+                {% endif %}
+                <div class="review-field">
+                    {{ form.Decision.label_tag }}
+                    {{ form.Decision }}
+                    {{ form.Decision.errors }}
+                </div>
+                <div class="review-field">
+                    {{ form.Rationale.label_tag }}
+                    {{ form.Rationale }}
+                    {{ form.Rationale.errors }}
+                    <p class="review-hint">Required for Rejected or Conditionally Approved decisions.</p>
+                </div>
+                <div class="decision-actions">
+                    <button class="btn decision-cancel" id="cancel-decision" type="button">Cancel</button>
+                    <button class="btn" type="submit" name="action" value="decide">Submit Decision</button>
+                </div>
+            </dialog>
+            </fieldset>
+        </form>
+        </section>
+        {% endif %}
+    </main>
+    {% if assessment.is_running %}
+    <script>
+        const statusUrl = "{% url 'admin-assessment-status' application.id %}";
+        async function updateAssessment() {
+            try {
+                const response = await fetch(statusUrl, {headers: {"Accept": "application/json"}, cache: "no-store"});
+                if (!response.ok || response.redirected) return;
+                const state = await response.json();
+                if (!["waiting", "submitting", "queued", "in_progress"].includes(state.status)) {
+                    window.location.reload();
+                    return;
+                }
+                document.getElementById("assessment-status").textContent = state.label;
+                document.getElementById("assessment-elapsed").textContent = state.elapsed_seconds.toFixed(1);
+                document.getElementById("assessment-error").textContent = state.error;
+            } catch (error) {
+                document.getElementById("assessment-error").textContent = "Could not refresh status. Checking again shortly.";
+            }
+            window.setTimeout(updateAssessment, 5000);
+        }
+        window.setTimeout(updateAssessment, 5000);
+    </script>
+    {% endif %}
+    {% if can_final_review %}
+    <script src="{% versioned_static 'js/admin_review_app.js' %}"></script>
+    {% endif %}
+</body>
+</html>

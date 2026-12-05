@@ -1,0 +1,43 @@
+.login-panel {
+    box-sizing: border-box;
+    width: min(420px, calc(100% - 32px));
+    margin-block: 32px;
+}
+
+.login-field {
+    margin-bottom: 20px;
+    text-align: left;
+}
+
+.login-field label {
+    display: block;
+    margin-bottom: 8px;
+}
+
+.login-field input {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #9ca3af;
+    border-radius: 6px;
+    font: inherit;
+}
+
+.login-field input:focus-visible {
+    outline: 2px solid #1f6feb;
+    outline-offset: 2px;
+}
+
+.login-panel .btn {
+    width: 100%;
+}
+
+.login-error {
+    color: #a00000;
+}
+
+.back-link {
+    display: inline-block;
+    margin-top: 20px;
+    color: #1f6feb;
+}

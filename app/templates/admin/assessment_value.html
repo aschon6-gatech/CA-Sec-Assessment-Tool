@@ -1,0 +1,29 @@
+{% load assessment_display %}
+{% if value|is_mapping %}
+    <div class="assessment-item{% if value|assessment_warning %} assessment-adverse{% endif %}"
+        {% if section_key == "evidence" or section_key == "risks" %}{% if "id" in value %}
+        id="{{ value.id|assessment_anchor:section_key }}" tabindex="-1" data-assessment-target
+        {% endif %}{% endif %}>
+        {% if value|assessment_warning %}<span class="assessment-warning" role="img" aria-label="Warning">&#9888;</span>{% endif %}
+        {% if value|assessment_unknown %}<span class="assessment-unknown">Unverified / incomplete evidence</span>{% endif %}
+        <dl>
+            {% for key, item in value.items %}
+                {% if key != "policy_version" and key != "status" and key != "severity" %}
+                {% if section_key != "evidence" or key != "url" %}
+                <dt>{{ key|assessment_label }}</dt>
+                <dd>{% include "admin/assessment_value.html" with value=item section_key=section_key field_name=key only %}</dd>
+                {% endif %}
+                {% endif %}
+            {% endfor %}
+        </dl>
+    </div>
+{% elif value|is_sequence %}
+    {% if value %}
+        <ul>{% for item in value %}<li>{% include "admin/assessment_value.html" with value=item section_key=section_key field_name=field_name only %}</li>{% endfor %}</ul>
+    {% else %}<span>None reported.</span>{% endif %}
+{% elif value is None %}<span>Unknown / not established.</span>
+{% elif value is True %}<span>Yes</span>
+{% elif value is False %}<span>No</span>
+{% elif field_name == "risk_ids" or field_name == "evidence_ids" %}
+    <a href="#{{ value|assessment_anchor:field_name }}" data-assessment-reference>{{ value }}</a>
+{% else %}{{ value|linebreaksbr }}{% endif %}
